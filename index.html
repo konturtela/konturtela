@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Контур-тела — Студия массажа Анатолия | Ростов-на-Дону</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+                    },
+                    colors: {
+                        obsidian: '#0F1012',
+                        surface: '#16181C',
+                        elevated: '#1D2026',
+                        gold: '#C9A96E',
+                        goldLight: '#DFC79A',
+                        ink: '#F2EFEA',
+                        muted: '#A3A099',
+                        dim: '#6E6B64'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background-color: #0F1012;
+            color: #F2EFEA;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Анимации и переходы */
+        @keyframes heroFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes goldGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(201, 169, 110, 0.0); }
+            50% { box-shadow: 0 0 28px 0 rgba(201, 169, 110, 0.16); }
+        }
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.45); opacity: 0.55; }
+        }
+        @keyframes shimmerLine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(220%); }
+        }
+        @keyframes cardPop {
+            from { opacity: 0; transform: translateY(10px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .hero-card-float { animation: heroFloat 6s ease-in-out infinite, goldGlow 5s ease-in-out infinite; }
+        .live-dot { animation: pulseDot 2.2s ease-in-out infinite; }
+        .shimmer-bar { position: relative; overflow: hidden; }
+        .shimmer-bar::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 45%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+            animation: shimmerLine 3.4s ease-in-out infinite;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .card-enter {
+            animation: cardPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .body-outline {
+            fill: rgba(255, 255, 255, 0.025);
+            stroke: rgba(242, 239, 234, 0.18);
+            stroke-width: 1.5;
+        }
+        .body-zone {
+            fill: rgba(201, 169, 110, 0.09);
+            stroke: rgba(201, 169, 110, 0.45);
+            stroke-width: 1.5;
+            cursor: pointer;
+            transition: fill 0.25s ease, stroke 0.25s ease, filter 0.25s ease, transform 0.25s ease;
+        }
+        .body-zone:hover {
+            fill: rgba(201, 169, 110, 0.25);
+            stroke: #DFC79A;
+        }
+        .body-zone.is-active {
+            fill: rgba(201, 169, 110, 0.38);
+            stroke: #C9A96E;
+            stroke-width: 2.3;
+            filter: drop-shadow(0 0 12px rgba(201, 169, 110, 0.42));
+        }
+
+        .chip-active {
+            border-color: #C9A96E !important;
+            background-color: rgba(201, 169, 110, 0.16) !important;
+            color: #DFC79A !important;
+        }
+        .service-card {
+            transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .service-card:hover {
+            transform: translateY(-3px);
+        }
+        .service-card.is-selected {
+            border-color: #C9A96E;
+            background-color: #1D2026;
+            box-shadow: inset 0 0 0 1px rgba(201, 169, 110, 0.35), 0 12px 28px -12px rgba(201, 169, 110, 0.22);
+        }
+        .ambient-orb {
+            pointer-events: none;
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(90px);
+            opacity: 0.14;
+            background: radial-gradient(circle, #C9A96E 0%, transparent 70%);
+        }
+    </style>
+</head>
+<body class="bg-obsidian text-ink selection:bg-gold/30 selection:text-goldLight relative">
+
+    <!-- Навигация -->
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-obsidian/90 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="#top" class="flex items-baseline gap-2.5 min-w-0">
+                <span class="text-base sm:text-lg font-medium tracking-tight text-ink truncate">Контур-тела</span>
+                <span class="text-xs text-muted hidden sm:inline">Анатолий · Ростов-на-Дону</span>
+            </a>
+            <nav class="hidden md:flex items-center gap-7 text-sm text-muted">
+                <a href="#body-map" class="hover:text-ink transition-colors">Карта тела</a>
+                <a href="#services" class="hover:text-ink transition-colors">Услуги (20)</a>
+                <a href="#cabinet" class="hover:text-ink transition-colors">Кабинет</a>
+                <a href="#booking" class="hover:text-ink transition-colors">Запись</a>
+                <a href="#contacts" class="hover:text-ink transition-colors">Контакты</a>
+            </nav>
+            <a href="#booking" class="shimmer-bar shrink-0 rounded-full bg-gold text-obsidian text-xs sm:text-sm font-medium px-4 py-2 hover:bg-goldLight transition-colors">
+                Записаться
+            </a>
+        </div>
+    </header>
+
+    <!-- 1. Hero -->
+    <section id="top" class="relative pt-14 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-6 overflow-hidden">
+        <div class="ambient-orb w-96 h-96 -top-24 -left-24"></div>
+        <div class="ambient-orb w-80 h-80 top-20 right-0"></div>
+
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center relative z-10">
+            <div class="lg:col-span-7 space-y-6">
+                <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-gold/30 bg-surface px-3.5 py-1.5 text-xs text-goldLight">
+                    <span class="w-2 h-2 rounded-full bg-gold live-dot"></span>
+                    4.6 в Яндексе · Хорошее место 2026 · ул. Максима Горького, 148
+                </div>
+
+                <div class="space-y-2">
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-ink leading-[1.08]">
+                        Контур-тела
+                    </h1>
+                    <p class="text-lg sm:text-xl text-goldLight font-light">
+                        Студия массажа · Мастер Анатолий
+                    </p>
+                </div>
+
+                <p class="text-sm sm:text-base text-muted max-w-xl leading-relaxed">
+                    Снимаем зажимы в спине, шее и ногах, убираем отёчность и возвращаем ресурс. 20 программ от 800 ₽ — от лечебной и спортивной проработки до лимфодренажа и расслабляющих сеансов.
+                </p>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                    <a href="#booking" class="shimmer-bar inline-flex items-center justify-center rounded-full bg-gold text-obsidian font-medium text-sm px-6 py-3.5 hover:bg-goldLight transition-colors">
+                        Записаться на сеанс
+                    </a>
+                    <a href="#services" class="inline-flex items-center justify-center rounded-full border border-white/15 bg-surface text-ink text-sm px-6 py-3.5 hover:border-gold/60 transition-colors">
+                        Смотреть прайс (20 услуг)
+                    </a>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5">
+                <div class="hero-card-float rounded-2xl border border-gold/25 bg-surface p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs uppercase tracking-wider text-gold">Приём по записи</p>
+                        <span class="text-xs text-muted">Ежедневно</span>
+                    </div>
+                    <h2 class="text-lg font-medium text-ink">Ростов-на-Дону, ул. Максима Горького, 148</h2>
+                    <div class="grid grid-cols-2 gap-3 text-sm pt-1">
+                        <div class="rounded-xl border border-white/10 bg-obsidian p-3.5">
+                            <p class="text-xs text-dim">График</p>
+                            <p class="text-ink font-medium mt-0.5">9:30 – 22:30</p>
+                        </div>
+                        <div class="rounded-xl border border-white/10 bg-obsidian p-3.5">
+                            <p class="text-xs text-dim">Рейтинг</p>
+                            <p class="text-goldLight font-medium mt-0.5">4.6 (12 отзывов)</p>
+                        </div>
+                    </div>
+                    <div class="space-y-2 text-xs sm:text-sm text-muted pt-1 border-t border-white/10">
+                        <div class="flex items-center justify-between pt-2">
+                            <span>Мастер</span>
+                            <span class="text-ink">Анатолий (сертификаты + практика)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>Кабинет</span>
+                            <span class="text-ink">Синий неон, кушетка, масла</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>Связь</span>
+                            <span class="text-goldLight">@NoNst5 · +7 952 564-77-58</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Интерактивная карта тела -->
+    <section id="body-map" class="py-16 sm:py-20 px-4 sm:px-6 border-t border-white/10">
+        <div class="max-w-6xl mx-auto reveal">
+            <div class="max-w-2xl mb-8 sm:mb-10">
+                <p class="text-xs uppercase tracking-wider text-gold mb-2">Интерактивный подбор</p>
+                <h2 class="text-2xl sm:text-3xl font-medium text-ink">Карта тела</h2>
+                <p class="text-sm sm:text-base text-muted mt-2">
+                    Нажмите на зону на силуэте или выберите группу ниже — покажем подходящую программу из прайса Анатолия и подставим её в форму записи.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                <div class="lg:col-span-5 rounded-2xl border border-white/10 bg-surface p-6 flex flex-col items-center">
+                    <svg viewBox="0 0 260 400" class="w-full max-w-[240px] h-auto select-none" role="group" aria-label="Силуэт тела с выбором зон массажа">
+                        <ellipse cx="130" cy="42" rx="23" ry="28" class="body-outline"/>
+                        <path d="M108 72 L92 84 C68 94 52 114 48 148 L40 218 C39 229 53 231 58 220 L70 156 L76 226 L80 294 L83 376 C83 386 102 386 104 376 L114 276 L130 266 L146 276 L156 376 C158 386 177 386 177 376 L180 294 L184 226 L190 156 L202 220 C207 231 221 229 220 218 L212 148 C208 114 192 94 168 84 L152 72 Z"
+                            class="body-outline" stroke-linejoin="round"/>
+
+                        <path data-zone="neck" class="body-zone is-active" d="M108 70 L152 70 L160 96 L100 96 Z"/>
+                        <path data-zone="shoulders" class="body-zone" d="M72 102 C96 94 164 94 188 102 L180 166 L80 166 Z"/>
+                        <path data-zone="lowerback" class="body-zone" d="M82 174 L178 174 L175 236 C148 246 112 246 85 236 Z"/>
+                        <g data-zone="legs" class="body-zone">
+                            <path d="M84 248 L121 248 L106 372 L85 372 Z"/>
+                            <path d="M139 248 L176 248 L175 372 L154 372 Z"/>
+                        </g>
+                    </svg>
+                    <p class="text-xs text-dim mt-3">Шея и ШВЗ · Спина и плечи · Тело и релакс · Ноги, стопы и лицо</p>
+                </div>
+
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" data-zone="neck" class="zone-chip chip-active rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted transition-colors">Шея и ШВЗ</button>
+                        <button type="button" data-zone="shoulders" class="zone-chip rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted hover:border-gold/50 transition-colors">Спина и плечи</button>
+                        <button type="button" data-zone="lowerback" class="zone-chip rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted hover:border-gold/50 transition-colors">Всё тело и релакс</button>
+                        <button type="button" data-zone="legs" class="zone-chip rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted hover:border-gold/50 transition-colors">Ноги, стопы и лицо</button>
+                    </div>
+
+                    <div id="zone-panel" class="rounded-2xl border border-gold/35 bg-surface p-6 sm:p-7 space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span id="zone-badge" class="text-xs uppercase tracking-wider text-gold">Зона: Шея и ШВЗ</span>
+                            <span id="zone-meta" class="text-xs sm:text-sm text-muted">45 мин · 800 ₽</span>
+                        </div>
+                        <div class="space-y-2">
+                            <h3 id="zone-service" class="text-xl sm:text-2xl font-medium text-ink">Массаж ШВЗ в двух позициях</h3>
+                            <p id="zone-desc" class="text-sm text-muted leading-relaxed">
+                                Снимает напряжение после монитора и руля. Также есть массаж спины + ШВЗ (1 300 ₽) и лечебный ШВЗ (1 300 ₽).
+                            </p>
+                        </div>
+                        <button id="zone-book-btn" type="button"
+                            class="inline-flex items-center justify-center rounded-full bg-gold text-obsidian text-sm font-medium px-6 py-3 hover:bg-goldLight transition-colors">
+                            Записаться на эту зону
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Услуги Анатолия (все 20 позиций) -->
+    <section id="services" class="py-16 sm:py-20 px-4 sm:px-6 border-t border-white/10">
+        <div class="max-w-6xl mx-auto reveal">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+                <div>
+                    <p class="text-xs uppercase tracking-wider text-gold mb-2">Меню процедур</p>
+                    <h2 class="text-2xl sm:text-3xl font-medium text-ink">Услуги и прайс Анатолия</h2>
+                </div>
+                <p class="text-xs sm:text-sm text-muted">Нажмите на карточку, чтобы выбрать программу для записи.</p>
+            </div>
+
+            <div id="service-filters" class="flex flex-wrap gap-2 mb-7">
+                <button type="button" data-cat="all" class="filter-chip chip-active rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted transition-colors">Все (20)</button>
+                <button type="button" data-cat="back" class="filter-chip rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted hover:border-gold/50 transition-colors">Спина и ШВЗ</button>
+                <button type="button" data-cat="legs" class="filter-chip rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted hover:border-gold/50 transition-colors">Ноги и лимфодренаж</button>
+                <button type="button" data-cat="sport" class="filter-chip rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted hover:border-gold/50 transition-colors">Спортивный и общий</button>
+                <button type="button" data-cat="relax" class="filter-chip rounded-full border border-white/15 bg-surface px-4 py-2 text-xs sm:text-sm text-muted hover:border-gold/50 transition-colors">Релакс и лицо</button>
+            </div>
+
+            <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+        </div>
+    </section>
+
+    <!-- Атмосфера кабинета и подход -->
+    <section id="cabinet" class="py-16 sm:py-20 px-4 sm:px-6 border-t border-white/10">
+        <div class="max-w-6xl mx-auto reveal grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-6 space-y-4">
+                <p class="text-xs uppercase tracking-wider text-gold">Кабинет и подход</p>
+                <h2 class="text-2xl sm:text-3xl font-medium text-ink">Тихий кабинет в центре Ростова</h2>
+                <p class="text-sm sm:text-base text-muted leading-relaxed">
+                    Анатолий подбирает интенсивность под состояние мышц в день визита: можно сделать мягкий лимфодренаж, точечную работу при болях в спине или глубокий спортивный сеанс.
+                </p>
+                <div class="grid grid-cols-3 gap-3 pt-2">
+                    <div class="rounded-xl border border-white/10 bg-surface p-4">
+                        <p class="text-lg sm:text-xl font-medium text-goldLight">от 800 ₽</p>
+                        <p class="text-xs text-muted mt-0.5">Локальные зоны</p>
+                    </div>
+                    <div class="rounded-xl border border-white/10 bg-surface p-4">
+                        <p class="text-lg sm:text-xl font-medium text-goldLight">20</p>
+                        <p class="text-xs text-muted mt-0.5">Программ в меню</p>
+                    </div>
+                    <div class="rounded-xl border border-white/10 bg-surface p-4">
+                        <p class="text-lg sm:text-xl font-medium text-goldLight">4.6 ★</p>
+                        <p class="text-xs text-muted mt-0.5">Яндекс Карты</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-6">
+                <div class="rounded-2xl border border-white/10 bg-surface p-6 space-y-4">
+                    <div class="flex items-center justify-between text-xs text-muted">
+                        <span>Подсветка кабинета</span>
+                        <span class="text-goldLight">Синий неон · Комфорт</span>
+                    </div>
+                    <div class="h-44 rounded-xl border border-sky-400/25 bg-gradient-to-br from-slate-950 via-blue-950/60 to-obsidian relative overflow-hidden flex flex-col justify-between p-5">
+                        <div class="flex items-center justify-between">
+                            <span class="rounded-full bg-sky-400/15 border border-sky-300/30 px-3 py-1 text-[11px] text-sky-200">
+                                Контур-тела · Кабинет №1
+                            </span>
+                            <span class="text-xs text-sky-200/80">22 °C</span>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-base font-medium text-ink">Спокойный свет и точная работа с тканями</p>
+                            <p class="text-xs text-muted">Одноразовые расходники, нейтральные и эфирные масла, фоновый звук по выбору.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 & 5. Календарь на 14 дней + параметры сеанса + форма записи -->
+    <section id="booking" class="py-16 sm:py-20 px-4 sm:px-6 border-t border-white/10">
+        <div class="max-w-6xl mx-auto reveal">
+            <div class="max-w-2xl mb-8 sm:mb-10">
+                <p class="text-xs uppercase tracking-wider text-gold mb-2">Онлайн-запись</p>
+                <h2 class="text-2xl sm:text-3xl font-medium text-ink">Выберите время и параметры сеанса</h2>
+                <p class="text-sm sm:text-base text-muted mt-2">
+                    Календарь на 14 дней, свободные окна и настройки комфорта — заявка соберётся в сводку и отправится Анатолию в Telegram или WhatsApp.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="rounded-2xl border border-white/10 bg-surface p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-medium text-ink">1. День (14 дней)</h3>
+                            <span id="calendar-month-label" class="text-xs text-muted"></span>
+                        </div>
+                        <div id="days-grid" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+                    </div>
+
+                    <div class="rounded-2xl border border-white/10 bg-surface p-5 sm:p-6 space-y-4">
+                        <h3 class="text-sm font-medium text-ink">2. Время</h3>
+                        <div id="slots-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+                    </div>
+
+                    <div class="rounded-2xl border border-white/10 bg-surface p-5 sm:p-6 space-y-5">
+                        <h3 class="text-sm font-medium text-ink">3. Параметры сеанса</h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="space-y-2">
+                                <p class="text-xs text-muted">Сила нажатия</p>
+                                <div class="flex flex-wrap gap-1.5" data-param="pressure">
+                                    <button type="button" data-val="Мягкое" class="param-btn rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Мягкое</button>
+                                    <button type="button" data-val="Среднее" class="param-btn chip-active rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Среднее</button>
+                                    <button type="button" data-val="Глубокое" class="param-btn rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Глубокое</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <p class="text-xs text-muted">Масло</p>
+                                <div class="flex flex-wrap gap-1.5" data-param="oil">
+                                    <button type="button" data-val="Нейтральное" class="param-btn chip-active rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Нейтральное</button>
+                                    <button type="button" data-val="Лаванда" class="param-btn rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Лаванда</button>
+                                    <button type="button" data-val="Эвкалипт" class="param-btn rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Эвкалипт</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <p class="text-xs text-muted">Фоновый звук</p>
+                                <div class="flex flex-wrap gap-1.5" data-param="sound">
+                                    <button type="button" data-val="Тишина" class="param-btn rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Тишина</button>
+                                    <button type="button" data-val="Дождь и лес" class="param-btn chip-active rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Дождь и лес</button>
+                                    <button type="button" data-val="Мягкий эмбиент" class="param-btn rounded-full border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-muted transition-colors">Мягкий эмбиент</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5">
+                    <div class="rounded-2xl border border-white/10 bg-surface p-6 space-y-5">
+                        <div class="rounded-xl border border-white/10 bg-obsidian p-4 space-y-2.5 text-sm">
+                            <div class="flex justify-between gap-3">
+                                <span class="text-dim">Услуга</span>
+                                <span id="sum-service" class="text-ink font-medium text-right">Классический общий массаж</span>
+                            </div>
+                            <div class="flex justify-between gap-3">
+                                <span class="text-dim">Стоимость</span>
+                                <span id="sum-price" class="text-goldLight">2 500 ₽ · 60 мин</span>
+                            </div>
+                            <div class="flex justify-between gap-3">
+                                <span class="text-dim">Дата и время</span>
+                                <span id="sum-datetime" class="text-ink text-right">—</span>
+                            </div>
+                            <div class="h-px bg-white/10 my-1"></div>
+                            <div class="flex justify-between gap-3 text-xs">
+                                <span class="text-dim">Параметры</span>
+                                <span id="sum-params" class="text-muted text-right">Среднее · Нейтральное · Дождь и лес</span>
+                            </div>
+                        </div>
+
+                        <form id="booking-form" class="space-y-3.5" novalidate>
+                            <div>
+                                <label for="guest-name" class="block text-xs text-muted mb-1.5">Ваше имя</label>
+                                <input id="guest-name" type="text" required placeholder="Например, Дмитрий"
+                                    class="w-full rounded-xl border border-white/15 bg-obsidian px-4 py-3 text-sm text-ink placeholder:text-dim focus:outline-none focus:border-gold">
+                            </div>
+                            <div>
+                                <label for="guest-phone" class="block text-xs text-muted mb-1.5">Телефон или Telegram</label>
+                                <input id="guest-phone" type="text" required placeholder="+7 (999) 000-00-00"
+                                    class="w-full rounded-xl border border-white/15 bg-obsidian px-4 py-3 text-sm text-ink placeholder:text-dim focus:outline-none focus:border-gold">
+                            </div>
+                            <p id="form-error" class="hidden text-xs text-amber-300"></p>
+                            <button type="submit"
+                                class="shimmer-bar w-full rounded-full bg-gold text-obsidian font-medium text-sm py-3.5 hover:bg-goldLight transition-colors">
+                                Подтвердить и собрать заявку
+                            </button>
+                        </form>
+
+                        <div id="confirmation-card" class="hidden rounded-xl border border-gold/40 bg-obsidian p-5 space-y-3.5 card-enter">
+                            <div class="flex items-center gap-2 text-gold text-xs uppercase tracking-wider">
+                                <span class="w-2 h-2 rounded-full bg-gold"></span>
+                                Заявка готова к отправке
+                            </div>
+                            <h3 id="conf-title" class="text-lg font-medium text-ink"></h3>
+                            <p id="conf-details" class="text-xs sm:text-sm text-muted leading-relaxed"></p>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <a id="tg-send-link" href="#" target="_blank" rel="noopener"
+                                    class="rounded-full bg-gold text-obsidian px-4 py-2 text-xs font-medium hover:bg-goldLight transition-colors">
+                                    Отправить в Telegram (@NoNst5)
+                                </a>
+                                <a id="wa-send-link" href="#" target="_blank" rel="noopener"
+                                    class="rounded-full border border-white/15 px-4 py-2 text-xs text-ink hover:border-gold/60 transition-colors">
+                                    WhatsApp
+                                </a>
+                                <button id="edit-booking-btn" type="button"
+                                    class="rounded-full border border-white/15 px-4 py-2 text-xs text-muted hover:text-ink transition-colors">
+                                    Изменить
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Контакты Анатолия -->
+    <section id="contacts" class="py-12 px-4 sm:px-6 border-t border-white/10">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div class="rounded-2xl border border-white/10 bg-surface p-5">
+                <p class="text-xs text-dim mb-1">Адрес</p>
+                <p class="text-ink font-medium">Ростов-на-Дону, ул. Максима Горького, 148</p>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-surface p-5">
+                <p class="text-xs text-dim mb-1">Телефон и график</p>
+                <a href="tel:+79525647758" class="text-ink font-medium hover:text-goldLight">+7 (952) 564-77-58</a>
+                <p class="text-xs text-muted mt-0.5">Ежедневно, 9:30 – 22:30</p>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-surface p-5 flex flex-col justify-between gap-2">
+                <div>
+                    <p class="text-xs text-dim mb-1">Telegram и карты</p>
+                    <a href="https://t.me/NoNst5" target="_blank" rel="noopener" class="text-goldLight font-medium hover:underline">@NoNst5</a>
+                </div>
+                <a href="https://yandex.ru/maps/org/massazh/209232500173" target="_blank" rel="noopener" class="text-xs text-muted hover:text-ink">
+                    Открыть на Яндекс Картах
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="border-t border-white/10 py-8 px-4 sm:px-6 text-xs text-dim">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span>Контур-тела · Студия массажа Анатолия</span>
+            <span>Ростов-на-Дону · Ежедневно 9:30–22:30</span>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const SERVICES = [
+                { id: 'shvz-2pos', cat: 'back', title: 'Массаж ШВЗ в двух позициях', duration: '45 мин', price: '800 ₽', desc: 'Снятие напряжения в шее, плечах и верхней части спины.' },
+                { id: 'back-shvz', cat: 'back', title: 'Массаж спины + ШВЗ', duration: '45 мин', price: '1 300 ₽', desc: 'Глубокая проработка спины и шейно-воротниковой зоны.' },
+                { id: 'med-back', cat: 'back', title: 'Лечебный массаж спины при грыжах и болях', duration: '40 мин', price: '1 300 ₽', desc: 'Аккуратная восстановительная работа при дискомфорте в спине.' },
+                { id: 'med-shvz', cat: 'back', title: 'Лечебный массаж ШВЗ', duration: '35 мин', price: '1 300 ₽', desc: 'Прицельная проработка зажимов шейно-воротниковой зоны.' },
+
+                { id: 'legs-feet-glutes', cat: 'legs', title: 'Ноги + ступни + ягодицы', duration: '45 мин', price: '1 500 ₽', desc: 'Проработка нижней части тела и стоп.' },
+                { id: 'feet', cat: 'legs', title: 'Массаж стоп', duration: '30 мин', price: '1 200 ₽', desc: 'Точечное расслабление и снятие тяжести в стопах.' },
+                { id: 'lymph-legs', cat: 'legs', title: 'Лимфодренаж ног', duration: '35 мин', price: '1 500 ₽', desc: 'Лёгкость в ногах, снятие усталости и отёков.' },
+                { id: 'legs-edema', cat: 'legs', title: 'Массаж при болях и отёках в ногах', duration: '40 мин', price: '1 500 ₽', desc: 'Облегчение состояния после нагрузок и долгого дня.' },
+                { id: 'glutes', cat: 'legs', title: 'Массаж ягодиц', duration: '30 мин', price: '1 000 ₽', desc: 'Локальная проработка и тонус.' },
+                { id: 'lymph-combo', cat: 'legs', title: 'Лимфодренажный массаж комбинированный', duration: '60–80 мин', price: '2 800 ₽', desc: 'Комплексное улучшение лимфотока и снятие отёчности.' },
+
+                { id: 'classic', cat: 'sport', title: 'Классический общий массаж', duration: '60 мин', price: '2 500 ₽', desc: 'Сбалансированная проработка всего тела.' },
+                { id: 'sport-std', cat: 'sport', title: 'Спортивный (стандарт)', duration: '60 мин', price: '2 500 ₽', desc: 'Восстановление после тренировок и снятие гипертонуса.' },
+                { id: 'sport-pro', cat: 'sport', title: 'Спортивный — PROFESSIONAL', duration: '100 мин', price: '3 500 ₽', desc: 'Максимальная проработка мышц и связок для спортсменов.' },
+                { id: 'turbo', cat: 'sport', title: 'Турбо-аппаратный массаж', duration: '35 мин', price: '1 200 ₽', desc: 'Снятие гипертонуса мышц, улучшение лимфодвижения и снятие отёчности.' },
+                { id: 'short', cat: 'sport', title: 'Короткий массаж', duration: '35 мин', price: '1 000 ₽', desc: 'Экспресс-сеанс для быстрого снятия усталости.' },
+
+                { id: 'full-body', cat: 'relax', title: 'Full-Body расслабляющий', duration: '60–80 мин', price: '2 500 ₽', desc: 'Полное расслабление тела в спокойной атмосфере.' },
+                { id: 'spanish', cat: 'relax', title: 'Испанский релакс', duration: '60 мин', price: '3 500 ₽', desc: 'Плавные глубокие техники для снятия стресса.' },
+                { id: 'chiro', cat: 'relax', title: 'Хиромассаж', duration: '60 мин', price: '3 000 ₽', desc: 'Интенсивная испанская методика для тела и тонуса.' },
+                { id: 'bamboo', cat: 'relax', title: 'Бамбуковый массаж', duration: '60 мин', price: '2 000 ₽', desc: 'Глубокое расслабление и проработка тканей бамбуковыми палочками.' },
+                { id: 'face', cat: 'relax', title: 'Массаж лица от отёков', duration: '25 мин', price: '800 ₽', desc: 'Свежий вид, снятие отёчности и расслабление мышц лица.' }
+            ];
+
+            const ZONES = {
+                neck: {
+                    badge: 'Зона: Шея и ШВЗ',
+                    serviceId: 'shvz-2pos',
+                    desc: 'Снимает напряжение после монитора и руля. Также есть массаж спины + ШВЗ (1 300 ₽) и лечебный ШВЗ (1 300 ₽).'
+                },
+                shoulders: {
+                    badge: 'Зона: Спина и плечи',
+                    serviceId: 'back-shvz',
+                    desc: 'Проработка спины, лопаток и плечевого пояса. Для нагрузок подойдёт спортивный массаж (от 2 500 ₽).'
+                },
+                lowerback: {
+                    badge: 'Зона: Всё тело и релакс',
+                    serviceId: 'classic',
+                    desc: 'Классический общий массаж, Full-Body расслабляющий, хиромассаж или бамбуковый массаж под настроение.'
+                },
+                legs: {
+                    badge: 'Зона: Ноги, стопы и лицо',
+                    serviceId: 'legs-feet-glutes',
+                    desc: 'Снимает тяжесть и отёки в ногах и стопах. Также есть лимфодренаж и массаж лица от отёков (800 ₽).'
+                }
+            };
+
+            const SLOTS = ['10:00', '12:30', '15:00', '17:30', '20:00'];
+            const DAY_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+            const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+            const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+
+            const state = {
+                filter: 'all',
+                zone: 'neck',
+                serviceId: 'classic',
+                dayIndex: 0,
+                slot: null,
+                pressure: 'Среднее',
+                oil: 'Нейтральное',
+                sound: 'Дождь и лес'
+            };
+
+            const days = Array.from({ length: 14 }, (_, i) => {
+                const date = new Date();
+                date.setDate(date.getDate() + i);
+                const busy = new Set();
+                if (i % 2 === 0) busy.add('10:00');
+                if (i % 3 === 0) busy.add('17:30');
+                if (i === 1 || i === 5) busy.add('15:00');
+                return {
+                    index: i,
+                    dayNum: date.getDate(),
+                    month: date.getMonth(),
+                    dayName: DAY_NAMES[date.getDay()],
+                    busy
+                };
+            });
+
+            state.slot = SLOTS.find((s) => !days[0].busy.has(s)) || null;
+
+            const servicesGrid = document.getElementById('services-grid');
+            function renderServices() {
+                const list = state.filter === 'all' ? SERVICES : SERVICES.filter((s) => s.cat === state.filter);
+                servicesGrid.innerHTML = list.map((srv, idx) => {
+                    const selected = srv.id === state.serviceId;
+                    return `
+                        <button type="button" data-service="${srv.id}" style="animation-delay:${Math.min(idx * 25, 220)}ms"
+                            class="service-card card-enter ${selected ? 'is-selected' : ''} text-left rounded-2xl border border-white/10 bg-surface p-5 flex flex-col justify-between gap-4 hover:border-gold/50">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] uppercase tracking-wider text-gold">${srv.duration}</span>
+                                    <span class="text-sm text-goldLight font-medium">${srv.price}</span>
+                                </div>
+                                <h3 class="text-base font-medium text-ink">${srv.title}</h3>
+                                <p class="text-xs sm:text-sm text-muted leading-relaxed">${srv.desc}</p>
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+                                <span class="${selected ? 'text-gold font-medium' : 'text-dim'}">${selected ? 'Выбрано для записи' : 'Выбрать'}</span>
+                                <span class="text-muted">→</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+                servicesGrid.querySelectorAll('.service-card').forEach((card) => {
+                    card.addEventListener('click', () => {
+                        state.serviceId = card.dataset.service;
+                        renderServices();
+                        updateSummary();
+                    });
+                });
+            }
+
+            document.querySelectorAll('.filter-chip').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.filter = btn.dataset.cat;
+                    document.querySelectorAll('.filter-chip').forEach((b) => {
+                        b.classList.toggle('chip-active', b.dataset.cat === state.filter);
+                    });
+                    renderServices();
+                });
+            });
+
+            function setZone(zoneKey) {
+                if (!ZONES[zoneKey]) return;
+                state.zone = zoneKey;
+                const info = ZONES[zoneKey];
+                const srv = SERVICES.find((s) => s.id === info.serviceId) || SERVICES[0];
+
+                document.querySelectorAll('.body-zone').forEach((el) => {
+                    el.classList.toggle('is-active', el.dataset.zone === zoneKey);
+                });
+                document.querySelectorAll('.zone-chip').forEach((btn) => {
+                    btn.classList.toggle('chip-active', btn.dataset.zone === zoneKey);
+                });
+
+                const panel = document.getElementById('zone-panel');
+                panel.classList.remove('card-enter');
+                void panel.offsetWidth;
+                panel.classList.add('card-enter');
+
+                document.getElementById('zone-badge').textContent = info.badge;
+                document.getElementById('zone-meta').textContent = `${srv.duration} · ${srv.price}`;
+                document.getElementById('zone-service').textContent = srv.title;
+                document.getElementById('zone-desc').textContent = info.desc;
+            }
+
+            document.querySelectorAll('.body-zone, .zone-chip').forEach((el) => {
+                el.addEventListener('click', () => setZone(el.dataset.zone));
+            });
+
+            document.getElementById('zone-book-btn').addEventListener('click', () => {
+                const info = ZONES[state.zone];
+                state.serviceId = info.serviceId;
+                state.filter = 'all';
+                document.querySelectorAll('.filter-chip').forEach((b) => {
+                    b.classList.toggle('chip-active', b.dataset.cat === 'all');
+                });
+                renderServices();
+                updateSummary();
+                document.getElementById('booking').scrollIntoView({ behavior: 'smooth' });
+            });
+
+            const daysGrid = document.getElementById('days-grid');
+            const slotsGrid = document.getElementById('slots-grid');
+
+            function renderCalendar() {
+                const currentDay = days[state.dayIndex];
+                document.getElementById('calendar-month-label').textContent = MONTHS_NOM[currentDay.month];
+
+                daysGrid.innerHTML = days.map((d) => {
+                    const active = d.index === state.dayIndex;
+                    return `
+                        <button type="button" data-day="${d.index}"
+                            class="day-btn rounded-xl border ${active ? 'chip-active' : 'border-white/10 bg-obsidian text-muted hover:border-gold/50'} py-2.5 px-1 text-center transition-colors">
+                            <span class="block text-[11px] opacity-75">${d.dayName}</span>
+                            <span class="block text-sm font-medium text-ink mt-0.5">${d.dayNum}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                daysGrid.querySelectorAll('.day-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        state.dayIndex = Number(btn.dataset.day);
+                        const dayObj = days[state.dayIndex];
+                        if (state.slot && dayObj.busy.has(state.slot)) {
+                            state.slot = SLOTS.find((s) => !dayObj.busy.has(s)) || null;
+                        }
+                        renderCalendar();
+                        renderSlots();
+                        updateSummary();
+                    });
+                });
+            }
+
+            function renderSlots() {
+                const dayObj = days[state.dayIndex];
+                slotsGrid.innerHTML = SLOTS.map((slot) => {
+                    const isBusy = dayObj.busy.has(slot);
+                    const isSelected = !isBusy && state.slot === slot;
+                    if (isBusy) {
+                        return `<span class="rounded-xl border border-white/5 bg-obsidian/50 py-2.5 text-center text-xs text-dim line-through select-none">${slot}</span>`;
+                    }
+                    return `
+                        <button type="button" data-slot="${slot}"
+                            class="slot-btn rounded-xl border ${isSelected ? 'chip-active' : 'border-white/15 bg-obsidian text-ink hover:border-gold/50'} py-2.5 text-xs sm:text-sm transition-colors">
+                            ${slot}
+                        </button>
+                    `;
+                }).join('');
+
+                slotsGrid.querySelectorAll('.slot-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        state.slot = btn.dataset.slot;
+                        renderSlots();
+                        updateSummary();
+                    });
+                });
+            }
+
+            document.querySelectorAll('[data-param]').forEach((group) => {
+                const key = group.dataset.param;
+                group.querySelectorAll('.param-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        state[key] = btn.dataset.val;
+                        group.querySelectorAll('.param-btn').forEach((b) => {
+                            b.classList.toggle('chip-active', b.dataset.val === state[key]);
+                        });
+                        updateSummary();
+                    });
+                });
+            });
+
+            function updateSummary() {
+                const srv = SERVICES.find((s) => s.id === state.serviceId) || SERVICES[0];
+                const d = days[state.dayIndex];
+                document.getElementById('sum-service').textContent = srv.title;
+                document.getElementById('sum-price').textContent = `${srv.price} · ${srv.duration}`;
+                document.getElementById('sum-datetime').textContent = state.slot
+                    ? `${d.dayNum} ${MONTHS[d.month]} (${d.dayName}), ${state.slot}`
+                    : 'Выберите время';
+                document.getElementById('sum-params').textContent = `${state.pressure} · ${state.oil} · ${state.sound}`;
+            }
+
+            const bookingForm = document.getElementById('booking-form');
+            const confirmationCard = document.getElementById('confirmation-card');
+            const formError = document.getElementById('form-error');
+
+            bookingForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('guest-name').value.trim();
+                const phone = document.getElementById('guest-phone').value.trim();
+
+                if (!state.slot) {
+                    formError.textContent = 'Пожалуйста, выберите свободное время в календаре.';
+                    formError.classList.remove('hidden');
+                    return;
+                }
+                if (!name || !phone) {
+                    formError.textContent = 'Укажите имя и контакт для подтверждения записи.';
+                    formError.classList.remove('hidden');
+                    return;
+                }
+
+                formError.classList.add('hidden');
+                const srv = SERVICES.find((s) => s.id === state.serviceId) || SERVICES[0];
+                const d = days[state.dayIndex];
+                const dateStr = `${d.dayNum} ${MONTHS[d.month]} (${d.dayName}), ${state.slot}`;
+
+                document.getElementById('conf-title').textContent = `${name}, заявка собрана на ${dateStr}`;
+                document.getElementById('conf-details').textContent =
+                    `${srv.title} (${srv.price}, ${srv.duration}). Настройки: ${state.pressure}, масло «${state.oil}», фон «${state.sound}». Контакт: ${phone}.`;
+
+                const msg = `Здравствуйте, Анатолий! Запись в «Контур-тела»:
+Услуга: ${srv.title} (${srv.price}, ${srv.duration})
+Дата и время: ${dateStr}
+Параметры: ${state.pressure}, масло «${state.oil}», фон «${state.sound}»
+Имя: ${name}
+Контакт: ${phone}`;
+                const encoded = encodeURIComponent(msg);
+
+                document.getElementById('tg-send-link').href = `https://t.me/NoNst5?text=${encoded}`;
+                document.getElementById('wa-send-link').href = `https://wa.me/79525647758?text=${encoded}`;
+
+                bookingForm.classList.add('hidden');
+                confirmationCard.classList.remove('hidden');
+            });
+
+            document.getElementById('edit-booking-btn').addEventListener('click', () => {
+                confirmationCard.classList.add('hidden');
+                bookingForm.classList.remove('hidden');
+            });
+
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        io.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.08 });
+            document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+            renderServices();
+            setZone('neck');
+            renderCalendar();
+            renderSlots();
+            updateSummary();
+        })();
+    </script>
+</body>
+</html>
